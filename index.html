@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="ur">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MS Word Master - Quiz App (Roman Urdu)</title>
+    <style>
+        :root {
+            --primary: #2b579a;
+            --secondary: #1a365d;
+            --bg: #f0f8ff;
+            --card: #ffffff;
+            --text: #333333;
+            --success: #28a745;
+            --danger: #dc3545;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+        }
+
+        .app-container {
+            max-width: 900px;
+            margin: 0 auto;
+            background-color: var(--card);
+            border-radius: 12px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+            overflow: hidden;
+        }
+
+        .header {
+            background-color: var(--primary);
+            color: white;
+            padding: 25px;
+            text-align: center;
+        }
+
+        .header h1 { margin: 0; font-size: 28px; }
+        .header p { margin: 10px 0 0 0; font-size: 16px; opacity: 0.9; }
+
+        .content { padding: 30px; }
+
+        /* Menu View */
+        .quiz-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        .quiz-card {
+            background: var(--bg);
+            border: 2px solid #dceeff;
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .quiz-card:hover {
+            transform: translateY(-5px);
+            background: #dceeff;
+            border-color: var(--primary);
+        }
+
+        .quiz-card h3 { margin: 0 0 10px 0; color: var(--primary); }
+
+        /* Quiz View */
+        .question-block {
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .question-text {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 15px;
+        }
+
+        .options-list { list-style: none; padding: 0; margin: 0; }
+        
+        .option-label {
+            display: block;
+            padding: 12px 15px;
+            margin-bottom: 8px;
+            background: #f8f9fa;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .option-label:hover { background: #e2e6ea; }
+        .option-label input { margin-right: 10px; transform: scale(1.2); }
+
+        .btn {
+            display: inline-block;
+            padding: 12px 25px;
+            font-size: 16px;
+            font-weight: bold;
+            color: white;
+            background: var(--primary);
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .btn:hover { background: var(--secondary); }
+        .btn-submit { background: var(--success); width: 100%; font-size: 18px; padding: 15px; margin-top: 20px; }
+        .btn-submit:hover { background: #218838; }
+
+        /* Result Colors */
+        .correct-answer { background: #d4edda !important; border-color: #c3e6cb !important; color: #155724; }
+        .wrong-answer { background: #f8d7da !important; border-color: #f5c6cb !important; color: #721c24; }
+
+        .result-container { text-align: center; padding: 40px 20px; }
+        .result-score { font-size: 48px; font-weight: bold; margin: 20px 0; }
+        .pass-text { color: var(--success); }
+        .fail-text { color: var(--danger); }
+        
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div class="header">
+        <h1>📝 MS Word Master (Roman Urdu)</h1>
+        <p>Apni Word processing skills test karein! Passing mark 50% hai.</p>
+    </div>
+
+    <div class="content">
+        <!-- Main Menu -->
+        <div id="menu-view">
+            <h2 style="text-align: center; margin-bottom: 30px;">Shuru karne ke liye ek Quiz chuniye</h2>
+            <div class="quiz-grid" id="quiz-grid">
+                <!-- Quiz cards will be generated here -->
+            </div>
+        </div>
+
+        <!-- Quiz View -->
+        <div id="quiz-view" class="hidden">
+            <button class="btn" onclick="showMenu()">← Wapas Menu Par</button>
+            <h2 id="current-quiz-title" style="color: var(--primary); border-bottom: 2px solid var(--primary); padding-bottom: 10px;"></h2>
+            <div id="questions-container"></div>
+            <button class="btn btn-submit" id="submit-btn" onclick="submitQuiz()">Jawab Submit Karein</button>
+        </div>
+
+        <!-- Result View -->
+        <div id="result-view" class="hidden result-container">
+            <h2 id="result-message"></h2>
+            <div id="result-score" class="result-score"></div>
+            <p id="result-feedback"></p>
+            <button class="btn" onclick="reviewAnswers()" style="margin-right: 10px;">Apne Jawab Dekhein</button>
+            <button class="btn" onclick="showMenu()">Wapas Menu Par</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const quizData = [
+        {
+            title: "Quiz 1: Interface aur Basics",
+            questions: [
+                { q: "Microsoft Word kis liye sab se zyada use hota hai?", options: ["Photos edit karne ke liye", "Word processing aur documents likhne ke liye", "Spreadsheets banane ke liye"], a: 1 },
+                { q: "Screen ke sab se upar wale hissay ko jahan sare tabs aur buttons hote hain, kya kehte hain?", options: ["The Ribbon", "The Taskbar", "The Control Panel"], a: 0 },
+                { q: "Document ko Save, Open ya Print karne ke liye konsa tab use karte hain?", options: ["Home", "File", "Insert"], a: 1 },
+                { q: "Blank page par jo line blink (chamakti) kar rahi hoti hai, use kya kehte hain?", options: ["The pointer", "The cursor", "The marker"], a: 1 },
+                { q: "Naye MS Word document ki default file extension kya hoti hai?", options: [".docx", ".txt", ".jpeg"], a: 0 },
+                { q: "Zoom slider screen par kahan hota hai?", options: ["Bottom right (niche dayen) corner par", "Top left corner par", "Ribbon ke beech mein"], a: 0 },
+                { q: "Agar aapse koi galti ho jaye, to konsa button apka last action theek karta hai?", options: ["Delete", "Undo", "Backspace"], a: 1 },
+                { q: "Aap kisi ek word ko jaldi se kaise select kar sakte hain?", options: ["Word par double-click karke", "Word par right-click karke", "Word par triple-click karke"], a: 0 },
+                { q: "Screen ke sab se upar konsa bar document ka naam dikhata hai?", options: ["Status Bar", "Title Bar", "Scroll Bar"], a: 1 },
+                { q: "In mein se konsa tab MS Word ke Ribbon par NAHI hota?", options: ["Design", "Layout", "Calculation"], a: 2 }
+            ]
+        },
+        {
+            title: "Quiz 2: Font aur Text Formatting",
+            questions: [
+                { q: "Konsa tool text ko mota aur dark banata hai?", options: ["Italic", "Bold", "Underline"], a: 1 },
+                { q: "'Italic' tool ka kya kaam hai?", options: ["Text ko thora tehra (slant) karta hai", "Text ke niche line lagata hai", "Text ko bada karta hai"], a: 0 },
+                { q: "Aap font ka style (jaise Arial, Times New Roman) kahan se change karte hain?", options: ["Home tab", "View tab", "Insert tab"], a: 0 },
+                { q: "Strikethrough tool ka kya kaam hai?", options: ["Text ko poora delete kar deta hai", "Text ke beecho-beech ek line khainch deta hai", "Text ko yellow highlight karta hai"], a: 1 },
+                { q: "Agar aapko H₂O likhna hai, to '2' ke liye konsa tool use karenge?", options: ["Superscript", "Subscript", "Text Effects"], a: 1 },
+                { q: "Text ke piche kisi marker ki tarah background color karne ke liye konsa tool best hai?", options: ["Font Color", "Text Highlight Color", "Shading"], a: 1 },
+                { q: "MS Word mein default font size amoman kitna hota hai?", options: ["11 ya 12", "16 ya 18", "8 ya 9"], a: 0 },
+                { q: "Konsa button select kiye gaye text ko lowercase se UPPERCASE mein change karta hai?", options: ["Change Case (Aa)", "Font Size", "Format Painter"], a: 0 },
+                { q: "Title ko glowing edges ya shadows ke sath khoobsurat banane ke liye kya use karte hain?", options: ["WordArt / Text Effects", "Bold", "Underline"], a: 0 },
+                { q: "'Clear All Formatting' button kaisa dikhta hai?", options: ["Ek 'A' jiske niche red line ho", "Ek 'A' jiske sath pink eraser (rabar) ho", "Ek paint roller"], a: 1 }
+            ]
+        },
+        {
+            title: "Quiz 3: Paragraphs aur Alignment",
+            questions: [
+                { q: "Konsi alignment setting text ko left aur right dono margins par barabar set karti hai?", options: ["Center Align", "Right Align", "Justify"], a: 2 },
+                { q: "Grocery list banane ke liye konsa button best hai?", options: ["Bullets", "Sort", "Line Spacing"], a: 0 },
+                { q: "Agar aapko step-by-step recipe banani ho, to konsa tool sahi hai?", options: ["Bullets", "Numbering", "Multilevel List"], a: 1 },
+                { q: "Lines ke beech khali space adjust karne wala tool konsa hai?", options: ["Line and Paragraph Spacing", "Margins", "Indent"], a: 0 },
+                { q: "'Center Align' button kya karta hai?", options: ["Text ko right side par bhejta hai", "Text ko bilkul page ke darmiyan (center) mein lata hai", "Text ko phaila deta hai"], a: 1 },
+                { q: "Poore paragraph ko thora sa right side move karne ke liye konsa button use karte hain?", options: ["Increase Indent", "Right Align", "Tab color"], a: 0 },
+                { q: "Keyboard par konsi key naya paragraph banati hai?", options: ["Spacebar", "Enter / Return", "Shift"], a: 1 },
+                { q: "Konsa feature selected text ko alphabetical order (A-Z) mein karta hai?", options: ["Sort (A-Z)", "Find", "Filter"], a: 0 },
+                { q: "Show/Hide ¶ button ka kya kaam hai?", options: ["Doosron se apka text chupaata hai", "Chupe hue formatting marks (jaise spaces, enters) dikhata hai", "Document print karta hai"], a: 1 },
+                { q: "Poore paragraph block ko background color dene ke liye kya use karte hain?", options: ["Highlight", "Shading (Paint Bucket)", "Font Color"], a: 1 }
+            ]
+        },
+        {
+            title: "Quiz 4: Page Layout",
+            questions: [
+                { q: "Apne document ke paper ka size change karne ke liye konsa tab use hota hai?", options: ["Home", "Layout", "Design"], a: 1 },
+                { q: "Margins kisey kehte hain?", options: ["Page ke kinaron (edges) par khali jagah ko", "Page ke upar wale titles ko", "Text ke niche wali lines ko"], a: 0 },
+                { q: "Agar aap chahte hain ke apka page lamba hone ke bajaye chaura (wide) ho, to konsi Orientation chunenge?", options: ["Portrait", "Landscape", "Square"], a: 1 },
+                { q: "Konsa feature text ko newspaper ki tarah vertical hisson mein baant deta hai?", options: ["Breaks", "Columns", "Margins"], a: 1 },
+                { q: "Apne text ko zabardasti naye page par shuru karne ke liye kya karte hain?", options: ["50 dafa Enter dabate hain", "Page Break insert karte hain", "Margins change karte hain"], a: 1 },
+                { q: "Standard printer paper ka size kya hota hai (North America mein)?", options: ["Legal (8.5 x 14)", "Letter (8.5 x 11)", "A4 (8.27 x 11.69)"], a: 1 },
+                { q: "Konsa tool background mein ek halki si image ya text (jaise 'CONFIDENTIAL') laga deta hai?", options: ["Watermark", "Page Color", "Page Borders"], a: 0 },
+                { q: "Paper ke bilkul kinare par khoobsurat frame lagane ke liye kya use hota hai?", options: ["Page Borders", "Shapes", "Tables"], a: 0 },
+                { q: "Agar lafz page ke kinare tak pohnch jaye to usay todne ke liye auto-hyphens kahan se set karte hain?", options: ["Layout > Hyphenation", "Home > Font", "Review > Spelling"], a: 0 },
+                { q: "Portrait orientation ka kya matlab hai?", options: ["Page chauraai se zyada lamba hai", "Page lambaai se zyada chaura hai", "Page bilkul chokor (square) hai"], a: 0 }
+            ]
+        },
+        {
+            title: "Quiz 5: Insert Tab (Pictures aur Shapes)",
+            questions: [
+                { q: "Apne computer se document mein photo lagane ke liye, Insert tab mein kis par click karenge?", options: ["Pictures", "Online Pictures", "Shapes"], a: 0 },
+                { q: "Circles, arrows aur stars lagane ke liye konsa feature use hota hai?", options: ["Icons", "Shapes", "SmartArt"], a: 1 },
+                { q: "Jab aap kisi picture par click karte hain, to usay chota/bada karne ke liye uske ird-gird kya ban jata hai?", options: ["Sizing handles (chote dots)", "Ek red border", "Ek lock ka icon"], a: 0 },
+                { q: "Text ko picture ke upar/niche rakhne ke bajaye picture ke ird-gird set karne ke liye kya karte hain?", options: ["Picture Effects", "Wrap Text", "Crop"], a: 1 },
+                { q: "Picture ke bahari fazool hissay ko katne (cut) ke liye konsa tool use hota hai?", options: ["Compress", "Crop", "Trim"], a: 1 },
+                { q: "SmartArt kis liye use hota hai?", options: ["Freehand drawing ke liye", "Professional diagrams aur charts banane ke liye", "3D models dalne ke liye"], a: 1 },
+                { q: "Kisi website ka link lagane ke liye aap konsa button use karenge?", options: ["Hyperlink / Link", "Bookmark", "Cross-reference"], a: 0 },
+                { q: "'Text Box' ka kya faida hai?", options: ["Aap page par kahin bhi easily text rakh sakte hain", "Ye table of contents likhne ke kaam aata hai", "Ye spelling check karta hai"], a: 0 },
+                { q: "Mathematical characters (jaise π ya √) dalne ke liye kya use karte hain?", options: ["Equations", "Symbols", "Equations & Symbols dono"], a: 2 },
+                { q: "Computer par khuli hui kisi aur window ki picture lekar Word mein lagane ke liye kya use karenge?", options: ["Screenshot", "Icons", "Online Video"], a: 0 }
+            ]
+        },
+        {
+            title: "Quiz 6: Headers, Footers aur Tables",
+            questions: [
+                { q: "Header Word document mein kahan show hota hai?", options: ["Har page ke sab se upar wale margin mein", "Har page ke sab se niche wale margin mein", "Pehle page ke center mein"], a: 0 },
+                { q: "Footer document mein kahan show hota hai?", options: ["Page ke top par", "Page ke bottom margin mein", "Page ke left side par"], a: 1 },
+                { q: "Page Numbers dalne ke liye konsa tab use karte hain?", options: ["Home", "Insert", "View"], a: 1 },
+                { q: "Word mein Table kin cheezon se mil kar banta hai?", options: ["Rows aur Columns se", "Circles aur Squares se", "Paragraphs aur Sentences se"], a: 0 },
+                { q: "Jahan ek row aur ek column milte hain (intersection), us box ko kya kehte hain?", options: ["Box", "Cell", "Block"], a: 1 },
+                { q: "Table ke 2 cells ko mila kar 1 bada cell banane ko kya kehte hain?", options: ["Split Cells", "Merge Cells", "Delete Cells"], a: 1 },
+                { q: "Jab aap table ke bilkul aakhri cell mein hote hain aur 'Tab' dabate hain to kya hota hai?", options: ["Table delete ho jata hai", "Ek nayi row khud-ba-khud add ho jati hai", "Cursor page ke shuru mein chala jata hai"], a: 1 },
+                { q: "Table ko jaldi se colorful aur professional banane ke liye kya use karte hain?", options: ["Table Styles / Design", "Font Color", "Format Painter"], a: 0 },
+                { q: "Agar aapko table mein zyada horizantal (chauraai mein) jagah chahiye, to kya add karenge?", options: ["Row", "Column", "Header"], a: 1 },
+                { q: "Kya aap kisi table cell ke andar picture dal sakte hain?", options: ["Haan", "Nahi", "Sirf agar picture bohat choti ho"], a: 0 }
+            ]
+        },
+        {
+            title: "Quiz 7: Reviewing aur Proofing",
+            questions: [
+                { q: "Agar kisi word ke niche red wavy (lehardar) line aa rahi ho, to uska matlab hai:", options: ["Grammar ki galti", "Spelling ki galti", "Formatting ki galti"], a: 1 },
+                { q: "Agar word ke niche blue (ya green) wavy line aa rahi ho, to iska kya matlab hai?", options: ["Spelling ki galti", "Grammar ya sentence ki galti", "Word theek spelling ke sath hai"], a: 1 },
+                { q: "Spelling & Grammar check ka button kis tab mein hota hai?", options: ["View", "Review", "Home"], a: 1 },
+                { q: "Agar aapko synonym (ham-maani lafz) dhoondna ho, to konsa tool use karenge?", options: ["Thesaurus", "Translate", "Word Count"], a: 0 },
+                { q: "Document mein kitne words hain, ye jaldi se kahan dekha ja sakta hai?", options: ["Title bar par", "Status bar par (bottom left)", "File menu mein"], a: 1 },
+                { q: "Agar Word apke naam ko galat kehta hai, to aap kya click karenge taake wo aainda usay theek maane?", options: ["Ignore All", "Add to Dictionary", "Dono chalenge, par Add to Dictionary hamesha ke liye save karta hai"], a: 2 },
+                { q: "Translate feature kya kaam karta hai?", options: ["Font style change karta hai", "Text ko kisi aur language mein badalta hai", "Text ko parh kar sunata hai"], a: 1 },
+                { q: "Konsa feature teacher ko document edit kiye bina us par notes likhne ki saholat deta hai?", options: ["New Comment", "Track Changes", "Word Count"], a: 0 },
+                { q: "Track Changes ka kya maqsad hai?", options: ["Khoob jane wale document ko dhoondna", "Document mein kiye gaye edits ko highlight karna taake sab dekh sakein", "Ye record karna ke aapne kitni dair type kiya"], a: 1 },
+                { q: "Teacher ke kiye gaye tracked change ko accept kaise karte hain?", options: ["Us par right-click karke 'Accept' chunein", "Delete daba dein", "Font color black kar dein"], a: 0 }
+            ]
+        },
+        {
+            title: "Quiz 8: Keyboard Shortcuts",
+            questions: [
+                { q: "Text ko COPY karne ka shortcut kya hai?", options: ["Ctrl + P", "Ctrl + C", "Ctrl + X"], a: 1 },
+                { q: "Text ko PASTE karne ka shortcut kya hai?", options: ["Ctrl + V", "Ctrl + P", "Ctrl + S"], a: 0 },
+                { q: "Text ko CUT karne ka shortcut kya hai?", options: ["Ctrl + C", "Ctrl + X", "Ctrl + Z"], a: 1 },
+                { q: "Apne aakhri action ko UNDO karne ka shortcut kya hai?", options: ["Ctrl + U", "Ctrl + Z", "Ctrl + Y"], a: 1 },
+                { q: "Apne document ko SAVE karne ka shortcut kya hai?", options: ["Ctrl + S", "Ctrl + D", "Ctrl + W"], a: 0 },
+                { q: "Document ki HAR CHEEZ (sab kuch) select karne ka shortcut kya hai?", options: ["Ctrl + E", "Ctrl + A", "Ctrl + All"], a: 1 },
+                { q: "Text ko BOLD karne ka shortcut kya hai?", options: ["Ctrl + B", "Alt + B", "Shift + B"], a: 0 },
+                { q: "Document PRINT karne ka shortcut kya hai?", options: ["Ctrl + P", "Alt + P", "Ctrl + PrtScn"], a: 0 },
+                { q: "Ctrl + F dabane se kya hota hai?", options: ["Document format hota hai", "Find (Search) box khul jata hai", "Font change hota hai"], a: 1 },
+                { q: "Ctrl + I dabane se kya hota hai?", options: ["Picture insert hoti hai", "Paragraph indent hota hai", "Text Italic (tehra) ho jata hai"], a: 2 }
+            ]
+        },
+        {
+            title: "Quiz 9: Viewing aur Navigating",
+            questions: [
+                { q: "Print hone ke baad document kaisa dikhega, ye dekhne ke liye konsa view best hai?", options: ["Read Mode", "Print Layout", "Web Layout"], a: 1 },
+                { q: "Konsa view text ko bada kar deta hai aur ribbon chupa deta hai, jo parhne ke liye behtareen hai?", options: ["Print Layout", "Read Mode", "Draft"], a: 1 },
+                { q: "Kisi khaas page ya heading par jaldi se kaise jump kar sakte hain?", options: ["Tezi se scroll karke", "Navigation Pane use karke", "Zoom slider use karke"], a: 1 },
+                { q: "Konsa tool document ke top par margins aur tabs napne ke kaam aata hai?", options: ["Gridlines", "The Ruler (Phutta)", "The Zoom slider"], a: 1 },
+                { q: "Zoom tool kya karta hai?", options: ["Print ke liye actual font size bada karta hai", "Screen par page ko apke qareeb ya door (zoom in/out) karta hai", "Apke computer ko fast karta hai"], a: 1 },
+                { q: "Agar aap EK HI document ke 2 alag hissay ek sath dekhna chahte hain, to click karein:", options: ["Split Window", "New Window", "Switch Windows"], a: 0 },
+                { q: "Konsi shortcut key apke cursor ko poore document ke bilkul end (aakhir) mein le jati hai?", options: ["End", "Ctrl + End", "Shift + End"], a: 1 },
+                { q: "Find and Replace tool se aap kya kar sakte hain?", options: ["Kisi lafz ko dhoond kar use har jagah dusre lafz se badal sakte hain", "Computer mein lost file dhoond sakte hain", "Picture ko text se replace kar sakte hain"], a: 0 },
+                { q: "Agar aap page par squares/lines dekhna chahte hain (jo drawing mein madad dete hain), to kya on karenge?", options: ["The Ruler", "Gridlines", "Navigation Pane"], a: 1 },
+                { q: "Aap screen par One Page view se Multiple Pages view mein kahan se ja sakte hain?", options: ["Home tab", "View tab", "Insert tab"], a: 1 }
+            ]
+        },
+        {
+            title: "Quiz 10: Saving, Printing aur Advanced Basics",
+            questions: [
+                { q: "'Save' aur 'Save As' mein kya farq hai?", options: ["Koi farq nahi", "'Save As' se aap file ka naya naam ya location rakh sakte hain", "'Save' purani file delete kar deta hai"], a: 1 },
+                { q: "Agar aap kisi ko document bhejna chahte hain jo wo edit (change) na kar sake, to isey kis format mein save karenge?", options: ["PDF (.pdf)", "Word Document (.docx)", "Plain Text (.txt)"], a: 0 },
+                { q: "Format Painter (paintbrush icon) kya karta hai?", options: ["Page par colors paint karta hai", "Ek text ki formatting copy karke wesi hi formatting dusre text par laga deta hai", "Sari formatting mita deta hai"], a: 1 },
+                { q: "Print karne se pehle, ink paper par kaisi dikhegi ye kahan dekh sakte hain?", options: ["Print Preview", "Read Mode", "Web Layout"], a: 0 },
+                { q: "Print menu mein 'Copies' ka kya matlab hota hai?", options: ["Aap kitne mukhtalif documents print karna chahte hain", "Printer document ke kitne physical sets nikalega (print karega)", "Text ko clipboard par copy karna"], a: 1 },
+                { q: "'Drop Cap' kisey kehte hain?", options: ["Paragraph ke shuru mein ek bohat bada capital letter", "Ek giri hui image", "Ek chota letter"], a: 0 },
+                { q: "Top right corner mein 'Share' button kya kaam karta hai?", options: ["File ko Facebook par dalta hai", "Email ya OneDrive ke zariye document share karne ki saholat deta hai", "Apki screen Microsoft ko share karta hai"], a: 1 },
+                { q: "Ek professional pre-made title page jaldi se lagane ke liye kya karenge?", options: ["Insert > Blank Page", "Insert > Cover Page", "Home > Title"], a: 1 },
+                { q: "Agar apka computer achanak band (crash) ho jaye, to konsa feature apka kaam bacha sakta hai?", options: ["AutoRecover / AutoSave", "System Restore", "Format Painter"], a: 0 },
+                { q: "Agar aapko MS Word mein kuch samajh na aaye, to Help lene ka best tareeqa kya hai?", options: ["Upar 'Help' tab ya 'Search' bar use karein", "Tukka lagayen jab tak theek na ho", "Document delete kar ke naya shuru karein"], a: 0 }
+            ]
+        }
+    ];
+
+    let currentQuizIndex = -1;
+    let userAnswers = [];
+
+    window.onload = () => {
+        const grid = document.getElementById("quiz-grid");
+        quizData.forEach((quiz, index) => {
+            const card = document.createElement("div");
+            card.className = "quiz-card";
+            card.innerHTML = `
+                <h3>${quiz.title}</h3>
+                <p>10 Sawalaat</p>
+            `;
+            card.onclick = () => startQuiz(index);
+            grid.appendChild(card);
+        });
+    };
+
+    function showMenu() {
+        document.getElementById("menu-view").classList.remove("hidden");
+        document.getElementById("quiz-view").classList.add("hidden");
+        document.getElementById("result-view").classList.add("hidden");
+        window.scrollTo(0, 0);
+    }
+
+    function startQuiz(index) {
+        currentQuizIndex = index;
+        userAnswers = new Array(10).fill(null);
+        
+        document.getElementById("menu-view").classList.add("hidden");
+        document.getElementById("result-view").classList.add("hidden");
+        document.getElementById("quiz-view").classList.remove("hidden");
+        
+        document.getElementById("current-quiz-title").innerText = quizData[index].title;
+        renderQuestions();
+        window.scrollTo(0, 0);
+    }
+
+    function renderQuestions() {
+        const container = document.getElementById("questions-container");
+        container.innerHTML = ""; 
+        
+        const questions = quizData[currentQuizIndex].questions;
+        
+        questions.forEach((qObj, qIndex) => {
+            const qDiv = document.createElement("div");
+            qDiv.className = "question-block";
+            qDiv.id = `q-block-${qIndex}`;
+            
+            qDiv.innerHTML = `<div class="question-text">${qIndex + 1}. ${qObj.q}</div>`;
+            
+            const ul = document.createElement("ul");
+            ul.className = "options-list";
+            
+            qObj.options.forEach((optText, optIndex) => {
+                const label = document.createElement("label");
+                label.className = "option-label";
+                label.id = `label-${qIndex}-${optIndex}`;
+                
+                label.innerHTML = `
+                    <input type="radio" name="q${qIndex}" value="${optIndex}" onchange="recordAnswer(${qIndex}, ${optIndex})">
+                    ${optText}
+                `;
+                ul.appendChild(label);
+            });
+            
+            qDiv.appendChild(ul);
+            container.appendChild(qDiv);
+        });
+        
+        document.getElementById("submit-btn").classList.remove("hidden");
+    }
+
+    function recordAnswer(qIndex, optIndex) {
+        userAnswers[qIndex] = optIndex;
+    }
+
+    function submitQuiz() {
+        if (userAnswers.includes(null)) {
+            alert("Submit karne se pehle baraye meharbani tamam 10 sawalon ke jawab dijiye!");
+            return;
+        }
+
+        let score = 0;
+        const questions = quizData[currentQuizIndex].questions;
+
+        questions.forEach((qObj, qIndex) => {
+            const selected = userAnswers[qIndex];
+            const correct = qObj.a;
+            
+            const inputs = document.getElementsByName(`q${qIndex}`);
+            inputs.forEach(input => input.disabled = true);
+
+            const correctLabel = document.getElementById(`label-${qIndex}-${correct}`);
+            correctLabel.classList.add("correct-answer");
+
+            if (selected === correct) {
+                score++;
+            } else {
+                const wrongLabel = document.getElementById(`label-${qIndex}-${selected}`);
+                wrongLabel.classList.add("wrong-answer");
+            }
+        });
+
+        showResult(score);
+    }
+
+    function showResult(score) {
+        document.getElementById("quiz-view").classList.add("hidden");
+        const resultView = document.getElementById("result-view");
+        resultView.classList.remove("hidden");
+        
+        const percentage = (score / 10) * 100;
+        const passed = percentage >= 50;
+
+        const resultMessage = document.getElementById("result-message");
+        const resultScore = document.getElementById("result-score");
+        const resultFeedback = document.getElementById("result-feedback");
+
+        resultScore.innerText = `${score} / 10`;
+
+        if (passed) {
+            resultMessage.innerText = "🎉 Bohat Khoob!";
+            resultScore.className = "result-score pass-text";
+            resultFeedback.innerText = `Aapne ${percentage}% score karke test pass kar liya. MS Word seekhne par Mubarak!`;
+        } else {
+            resultMessage.innerText = "💻 Aur Practice Karein!";
+            resultScore.className = "result-score fail-text";
+            resultFeedback.innerText = `Apka score ${percentage}% hai. Apne jawabaat check karein aur kam az kam 50% lenay ke liye dobara koshish karein.`;
+        }
+        
+        window.scrollTo(0, 0);
+    }
+
+    function reviewAnswers() {
+        document.getElementById("result-view").classList.add("hidden");
+        document.getElementById("quiz-view").classList.remove("hidden");
+        document.getElementById("submit-btn").classList.add("hidden");
+    }
+</script>
+
+</body>
+</html>
